@@ -1,0 +1,2756 @@
+{
+  "cases": [
+    {
+      "name": "mapped synthesis model and provider credentials",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "baseUrl": "https://openspeech.bytedance.com/",
+          "apiKey": "fixture-key",
+          "model": "tts-alias",
+          "upstreamModel": "seed-tts-2.0",
+          "publicTaskId": "task_public-4",
+          "requestBody": {
+            "model": "tts-alias",
+            "input": "Hi中😀",
+            "voice": "zh_female_vv_uranus_bigtts",
+            "response_format": "mp3"
+          }
+        }
+      ],
+      "expected": {
+        "method": "POST",
+        "url": "https://openspeech.bytedance.com/api/v3/tts/submit",
+        "headers": {
+          "Content-Type": "application/json",
+          "X-Api-Key": "fixture-key",
+          "X-Api-Resource-Id": "seed-tts-2.0",
+          "X-Api-Request-Id": "1bb89862-18f1-5433-85ea-547fcdaae749"
+        },
+        "body": {
+          "req_params": {
+            "text": "Hi中😀",
+            "speaker": "zh_female_vv_uranus_bigtts",
+            "audio_params": {
+              "format": "mp3",
+              "sample_rate": 24000
+            }
+          },
+          "unique_id": "1bb89862-18f1-5433-85ea-547fcdaae749"
+        },
+        "action": "text_to_speech"
+      }
+    },
+    {
+      "name": "mapped recognition model and single recording",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "baseUrl": "https://openspeech.bytedance.com/",
+          "apiKey": "fixture-key",
+          "model": "asr-alias",
+          "upstreamModel": "volc.seedasr.auc",
+          "publicTaskId": "task_public-4",
+          "requestBody": {
+            "model": "asr-alias",
+            "audio_url": "https://media.example.com/a.wav?signature=demo",
+            "language": "zh-CN"
+          }
+        }
+      ],
+      "expected": {
+        "method": "POST",
+        "url": "https://openspeech.bytedance.com/api/v3/auc/bigmodel/submit",
+        "headers": {
+          "Content-Type": "application/json",
+          "X-Api-Key": "fixture-key",
+          "X-Api-Resource-Id": "volc.seedasr.auc",
+          "X-Api-Request-Id": "1bb89862-18f1-5433-85ea-547fcdaae749",
+          "X-Api-Sequence": "-1"
+        },
+        "body": {
+          "audio": {
+            "format": "wav",
+            "url": "https://media.example.com/a.wav?signature=demo",
+            "language": "zh-CN"
+          },
+          "request": {
+            "model_name": "bigmodel",
+            "enable_itn": true,
+            "enable_punc": true
+          }
+        },
+        "action": "speech_to_text"
+      }
+    },
+    {
+      "name": "model mapping cannot switch a synthesis route to ASR",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "baseUrl": "https://openspeech.bytedance.com/",
+          "apiKey": "fixture-key",
+          "model": "asr-alias",
+          "upstreamModel": "volc.seedasr.auc",
+          "publicTaskId": "task_public-4",
+          "requestBody": {
+            "model": "asr-alias",
+            "audio_url": "https://media.example.com/a.wav?signature=demo",
+            "language": "zh-CN"
+          },
+          "action": "text_to_speech"
+        }
+      ],
+      "expectedError": "does not match"
+    },
+    {
+      "name": "reject unknown mapped model",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "baseUrl": "https://openspeech.bytedance.com/",
+          "apiKey": "fixture-key",
+          "model": "tts-alias",
+          "upstreamModel": "other",
+          "publicTaskId": "task_public-4",
+          "requestBody": {
+            "model": "tts-alias",
+            "input": "Hi中😀",
+            "voice": "zh_female_vv_uranus_bigtts",
+            "response_format": "mp3"
+          }
+        }
+      ],
+      "expectedError": "Unsupported speech model"
+    },
+    {
+      "name": "missing credentials",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "baseUrl": "https://openspeech.bytedance.com/",
+          "apiKey": "",
+          "model": "tts-alias",
+          "upstreamModel": "seed-tts-2.0",
+          "publicTaskId": "task_public-4",
+          "requestBody": {
+            "model": "tts-alias",
+            "input": "Hi中😀",
+            "voice": "zh_female_vv_uranus_bigtts",
+            "response_format": "mp3"
+          }
+        }
+      ],
+      "expectedError": "Missing"
+    },
+    {
+      "name": "character estimate counts Unicode code points",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "baseUrl": "https://openspeech.bytedance.com/",
+          "apiKey": "fixture-key",
+          "model": "tts-alias",
+          "upstreamModel": "seed-tts-2.0",
+          "publicTaskId": "task_public-4",
+          "requestBody": {
+            "model": "tts-alias",
+            "input": "Hi中😀",
+            "voice": "zh_female_vv_uranus_bigtts",
+            "response_format": "mp3"
+          }
+        }
+      ],
+      "expected": {
+        "characters": 4
+      }
+    },
+    {
+      "name": "recognition reserves at most one hour",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "baseUrl": "https://openspeech.bytedance.com/",
+          "apiKey": "fixture-key",
+          "model": "asr-alias",
+          "upstreamModel": "volc.seedasr.auc",
+          "publicTaskId": "task_public-4",
+          "requestBody": {
+            "model": "asr-alias",
+            "audio_url": "https://media.example.com/a.wav?signature=demo",
+            "language": "zh-CN"
+          }
+        }
+      ],
+      "expected": {
+        "audio_seconds": 3600
+      }
+    },
+    {
+      "name": "legacy billing ratios are disabled",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "usagePurpose": "billing_ratios"
+        }
+      ],
+      "expected": null
+    },
+    {
+      "name": "secondary ASR model",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "baseUrl": "https://openspeech.bytedance.com/",
+          "apiKey": "fixture-key",
+          "model": "asr-alias",
+          "upstreamModel": "volc.bigasr.auc",
+          "publicTaskId": "task_public-4",
+          "requestBody": {
+            "model": "asr-alias",
+            "audio_url": "https://media.example.com/a.wav?signature=demo",
+            "language": "zh-CN"
+          }
+        }
+      ],
+      "expected": {
+        "audio_seconds": 3600
+      }
+    },
+    {
+      "name": "reject invalid synthesis input '  '",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "baseUrl": "https://openspeech.bytedance.com/",
+          "apiKey": "fixture-key",
+          "model": "tts-alias",
+          "upstreamModel": "seed-tts-2.0",
+          "publicTaskId": "task_public-4",
+          "requestBody": {
+            "model": "tts-alias",
+            "input": "  ",
+            "voice": "zh_female_vv_uranus_bigtts",
+            "response_format": "mp3"
+          }
+        }
+      ],
+      "expectedError": "non-empty"
+    },
+    {
+      "name": "reject invalid synthesis input 'ab\\x00c'",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "baseUrl": "https://openspeech.bytedance.com/",
+          "apiKey": "fixture-key",
+          "model": "tts-alias",
+          "upstreamModel": "seed-tts-2.0",
+          "publicTaskId": "task_public-4",
+          "requestBody": {
+            "model": "tts-alias",
+            "input": "ab\u0000c",
+            "voice": "zh_female_vv_uranus_bigtts",
+            "response_format": "mp3"
+          }
+        }
+      ],
+      "expectedError": "valid Unicode"
+    },
+    {
+      "name": "reject invalid synthesis voice None",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "baseUrl": "https://openspeech.bytedance.com/",
+          "apiKey": "fixture-key",
+          "model": "tts-alias",
+          "upstreamModel": "seed-tts-2.0",
+          "publicTaskId": "task_public-4",
+          "requestBody": {
+            "model": "tts-alias",
+            "input": "Hi中😀",
+            "voice": null,
+            "response_format": "mp3"
+          }
+        }
+      ],
+      "expectedError": "voice ID"
+    },
+    {
+      "name": "reject invalid synthesis speed 0",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "baseUrl": "https://openspeech.bytedance.com/",
+          "apiKey": "fixture-key",
+          "model": "tts-alias",
+          "upstreamModel": "seed-tts-2.0",
+          "publicTaskId": "task_public-4",
+          "requestBody": {
+            "model": "tts-alias",
+            "input": "Hi中😀",
+            "voice": "zh_female_vv_uranus_bigtts",
+            "response_format": "mp3",
+            "speed": 0
+          }
+        }
+      ],
+      "expectedError": "speed"
+    },
+    {
+      "name": "reject invalid synthesis response_format 'aac'",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "baseUrl": "https://openspeech.bytedance.com/",
+          "apiKey": "fixture-key",
+          "model": "tts-alias",
+          "upstreamModel": "seed-tts-2.0",
+          "publicTaskId": "task_public-4",
+          "requestBody": {
+            "model": "tts-alias",
+            "input": "Hi中😀",
+            "voice": "zh_female_vv_uranus_bigtts",
+            "response_format": "aac"
+          }
+        }
+      ],
+      "expectedError": "Only MP3"
+    },
+    {
+      "name": "reject invalid synthesis stream_format 'sse'",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "baseUrl": "https://openspeech.bytedance.com/",
+          "apiKey": "fixture-key",
+          "model": "tts-alias",
+          "upstreamModel": "seed-tts-2.0",
+          "publicTaskId": "task_public-4",
+          "requestBody": {
+            "model": "tts-alias",
+            "input": "Hi中😀",
+            "voice": "zh_female_vv_uranus_bigtts",
+            "response_format": "mp3",
+            "stream_format": "sse"
+          }
+        }
+      ],
+      "expectedError": "Unsupported stream_format"
+    },
+    {
+      "name": "reject invalid synthesis stream True",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "baseUrl": "https://openspeech.bytedance.com/",
+          "apiKey": "fixture-key",
+          "model": "tts-alias",
+          "upstreamModel": "seed-tts-2.0",
+          "publicTaskId": "task_public-4",
+          "requestBody": {
+            "model": "tts-alias",
+            "input": "Hi中😀",
+            "voice": "zh_female_vv_uranus_bigtts",
+            "response_format": "mp3",
+            "stream": true
+          }
+        }
+      ],
+      "expectedError": "Use stream_format"
+    },
+    {
+      "name": "reject invalid synthesis background True",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "baseUrl": "https://openspeech.bytedance.com/",
+          "apiKey": "fixture-key",
+          "model": "tts-alias",
+          "upstreamModel": "seed-tts-2.0",
+          "publicTaskId": "task_public-4",
+          "requestBody": {
+            "model": "tts-alias",
+            "input": "Hi中😀",
+            "voice": "zh_female_vv_uranus_bigtts",
+            "response_format": "mp3",
+            "background": true
+          }
+        }
+      ],
+      "expectedError": "task endpoint"
+    },
+    {
+      "name": "reject invalid synthesis characters 0",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "baseUrl": "https://openspeech.bytedance.com/",
+          "apiKey": "fixture-key",
+          "model": "tts-alias",
+          "upstreamModel": "seed-tts-2.0",
+          "publicTaskId": "task_public-4",
+          "requestBody": {
+            "model": "tts-alias",
+            "input": "Hi中😀",
+            "voice": "zh_female_vv_uranus_bigtts",
+            "response_format": "mp3",
+            "characters": 0
+          }
+        }
+      ],
+      "expectedError": "Unsupported request field"
+    },
+    {
+      "name": "reject invalid synthesis usage {}",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "baseUrl": "https://openspeech.bytedance.com/",
+          "apiKey": "fixture-key",
+          "model": "tts-alias",
+          "upstreamModel": "seed-tts-2.0",
+          "publicTaskId": "task_public-4",
+          "requestBody": {
+            "model": "tts-alias",
+            "input": "Hi中😀",
+            "voice": "zh_female_vv_uranus_bigtts",
+            "response_format": "mp3",
+            "usage": {}
+          }
+        }
+      ],
+      "expectedError": "Unsupported request field"
+    },
+    {
+      "name": "reject invalid recording audio_url 'http://media.example.com/v.wav'",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "baseUrl": "https://openspeech.bytedance.com/",
+          "apiKey": "fixture-key",
+          "model": "asr-alias",
+          "upstreamModel": "volc.seedasr.auc",
+          "publicTaskId": "task_public-4",
+          "requestBody": {
+            "model": "asr-alias",
+            "audio_url": "http://media.example.com/v.wav",
+            "language": "zh-CN"
+          }
+        }
+      ],
+      "expectedError": "HTTPS"
+    },
+    {
+      "name": "reject invalid recording audio_url 'https://user:password@media.example.com/v.wav'",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "baseUrl": "https://openspeech.bytedance.com/",
+          "apiKey": "fixture-key",
+          "model": "asr-alias",
+          "upstreamModel": "volc.seedasr.auc",
+          "publicTaskId": "task_public-4",
+          "requestBody": {
+            "model": "asr-alias",
+            "audio_url": "https://user:password@media.example.com/v.wav",
+            "language": "zh-CN"
+          }
+        }
+      ],
+      "expectedError": "HTTPS"
+    },
+    {
+      "name": "reject invalid recording audio_url 'https://media.example.com/v.wav#secret'",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "baseUrl": "https://openspeech.bytedance.com/",
+          "apiKey": "fixture-key",
+          "model": "asr-alias",
+          "upstreamModel": "volc.seedasr.auc",
+          "publicTaskId": "task_public-4",
+          "requestBody": {
+            "model": "asr-alias",
+            "audio_url": "https://media.example.com/v.wav#secret",
+            "language": "zh-CN"
+          }
+        }
+      ],
+      "expectedError": "HTTPS"
+    },
+    {
+      "name": "reject invalid recording audio_url ['https://media.example.com/a.wav']",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "baseUrl": "https://openspeech.bytedance.com/",
+          "apiKey": "fixture-key",
+          "model": "asr-alias",
+          "upstreamModel": "volc.seedasr.auc",
+          "publicTaskId": "task_public-4",
+          "requestBody": {
+            "model": "asr-alias",
+            "audio_url": [
+              "https://media.example.com/a.wav"
+            ],
+            "language": "zh-CN"
+          }
+        }
+      ],
+      "expectedError": "HTTPS"
+    },
+    {
+      "name": "reject invalid recording language 123",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "baseUrl": "https://openspeech.bytedance.com/",
+          "apiKey": "fixture-key",
+          "model": "asr-alias",
+          "upstreamModel": "volc.seedasr.auc",
+          "publicTaskId": "task_public-4",
+          "requestBody": {
+            "model": "asr-alias",
+            "audio_url": "https://media.example.com/a.wav?signature=demo",
+            "language": 123
+          }
+        }
+      ],
+      "expectedError": "language"
+    },
+    {
+      "name": "reject invalid recording audio_seconds 1",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "baseUrl": "https://openspeech.bytedance.com/",
+          "apiKey": "fixture-key",
+          "model": "asr-alias",
+          "upstreamModel": "volc.seedasr.auc",
+          "publicTaskId": "task_public-4",
+          "requestBody": {
+            "model": "asr-alias",
+            "audio_url": "https://media.example.com/a.wav?signature=demo",
+            "language": "zh-CN",
+            "audio_seconds": 1
+          }
+        }
+      ],
+      "expectedError": "Unsupported request field"
+    },
+    {
+      "name": "reject invalid recording duration 0",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "baseUrl": "https://openspeech.bytedance.com/",
+          "apiKey": "fixture-key",
+          "model": "asr-alias",
+          "upstreamModel": "volc.seedasr.auc",
+          "publicTaskId": "task_public-4",
+          "requestBody": {
+            "model": "asr-alias",
+            "audio_url": "https://media.example.com/a.wav?signature=demo",
+            "language": "zh-CN",
+            "duration": 0
+          }
+        }
+      ],
+      "expectedError": "Unsupported request field"
+    },
+    {
+      "name": "native synthesize keeps the alias for channel mapping",
+      "hook": "native",
+      "args": [
+        {
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "tts-alias",
+              "input": "Hi中😀",
+              "voice": "zh_female_vv_uranus_bigtts",
+              "response_format": "mp3"
+            }
+          }
+        }
+      ],
+      "member": "synthesize",
+      "expected": {
+        "kind": "submit",
+        "model": "tts-alias",
+        "action": "text_to_speech",
+        "requestBody": {
+          "model": "tts-alias",
+          "input": "Hi中😀",
+          "voice": "zh_female_vv_uranus_bigtts",
+          "response_format": "mp3"
+        }
+      }
+    },
+    {
+      "name": "native transcribe keeps the alias for channel mapping",
+      "hook": "native",
+      "args": [
+        {
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "asr-alias",
+              "audio_url": "https://media.example.com/a.wav?signature=demo",
+              "language": "zh-CN"
+            }
+          }
+        }
+      ],
+      "member": "transcribe",
+      "expected": {
+        "kind": "submit",
+        "model": "asr-alias",
+        "action": "speech_to_text",
+        "requestBody": {
+          "model": "asr-alias",
+          "audio_url": "https://media.example.com/a.wav?signature=demo",
+          "language": "zh-CN"
+        }
+      }
+    },
+    {
+      "name": "reject multipart on JSON route",
+      "hook": "native",
+      "args": [
+        {
+          "body": {
+            "kind": "multipart"
+          }
+        }
+      ],
+      "member": "transcribe",
+      "expectedError": "JSON object"
+    },
+    {
+      "name": "receipt omits provider data",
+      "hook": "native",
+      "args": [
+        {},
+        {
+          "task_id": "task_public-4",
+          "status": "QUEUED",
+          "data": {
+            "private": true
+          }
+        }
+      ],
+      "member": "receipt",
+      "expected": {
+        "task_id": "task_public-4",
+        "status": "QUEUED"
+      }
+    },
+    {
+      "name": "failed status hides provider messages",
+      "hook": "native",
+      "args": [
+        {},
+        {
+          "task_id": "task_public-4",
+          "status": "FAILURE",
+          "reason": "private"
+        }
+      ],
+      "member": "status",
+      "expected": {
+        "task_id": "task_public-4",
+        "status": "FAILURE",
+        "error": "Speech task failed"
+      }
+    },
+    {
+      "name": "signed audio link on native query",
+      "hook": "native",
+      "args": [
+        {
+          "artifacts": {
+            "audio": {
+              "url": "https://media.example.com/audio.mp3"
+            }
+          }
+        },
+        {
+          "task_id": "task_public-4",
+          "status": "SUCCESS"
+        }
+      ],
+      "member": "status",
+      "expected": {
+        "task_id": "task_public-4",
+        "status": "SUCCESS",
+        "audio_url": "https://media.example.com/audio.mp3"
+      }
+    },
+    {
+      "name": "outbound submission with retry marker 0",
+      "hook": "signRequest",
+      "args": [
+        {},
+        {
+          "method": "POST",
+          "url": "https://openspeech.bytedance.com/api/v3/tts/submit",
+          "headers": {
+            "x-stainless-retry-count": "0"
+          }
+        }
+      ],
+      "expected": {}
+    },
+    {
+      "name": "outbound submission with retry marker 1",
+      "hook": "signRequest",
+      "args": [
+        {},
+        {
+          "method": "POST",
+          "url": "https://openspeech.bytedance.com/api/v3/tts/submit",
+          "headers": {
+            "x-stainless-retry-count": "1"
+          }
+        }
+      ],
+      "expectedError": "Automatic speech resubmission blocked"
+    },
+    {
+      "name": "outbound submission with retry marker 2",
+      "hook": "signRequest",
+      "args": [
+        {},
+        {
+          "method": "POST",
+          "url": "https://openspeech.bytedance.com/api/v3/tts/submit",
+          "headers": {
+            "x-stainless-retry-count": "2"
+          }
+        }
+      ],
+      "expectedError": "Automatic speech resubmission blocked"
+    },
+    {
+      "name": "outbound submission with retry marker -1",
+      "hook": "signRequest",
+      "args": [
+        {},
+        {
+          "method": "POST",
+          "url": "https://openspeech.bytedance.com/api/v3/tts/submit",
+          "headers": {
+            "x-stainless-retry-count": "-1"
+          }
+        }
+      ],
+      "expectedError": "Automatic speech resubmission blocked"
+    },
+    {
+      "name": "outbound submission with retry marker 00",
+      "hook": "signRequest",
+      "args": [
+        {},
+        {
+          "method": "POST",
+          "url": "https://openspeech.bytedance.com/api/v3/tts/submit",
+          "headers": {
+            "x-stainless-retry-count": "00"
+          }
+        }
+      ],
+      "expectedError": "Automatic speech resubmission blocked"
+    },
+    {
+      "name": "outbound submission with retry marker unverified",
+      "hook": "signRequest",
+      "args": [
+        {},
+        {
+          "method": "POST",
+          "url": "https://openspeech.bytedance.com/api/v3/tts/submit",
+          "headers": {
+            "x-stainless-retry-count": "unverified"
+          }
+        }
+      ],
+      "expectedError": "Speech requires X-Stainless"
+    },
+    {
+      "name": "outbound submission with retry marker abc",
+      "hook": "signRequest",
+      "args": [
+        {},
+        {
+          "method": "POST",
+          "url": "https://openspeech.bytedance.com/api/v3/tts/submit",
+          "headers": {
+            "x-stainless-retry-count": "abc"
+          }
+        }
+      ],
+      "expectedError": "Automatic speech resubmission blocked"
+    },
+    {
+      "name": "retry markers do not prevent GET downloads",
+      "hook": "signRequest",
+      "args": [
+        {},
+        {
+          "method": "GET",
+          "url": "https://media.example.com/a.mp3",
+          "headers": {
+            "X-Stainless-Retry-Count": "2"
+          }
+        }
+      ],
+      "expected": {}
+    },
+    {
+      "name": "reject SDK retries on native submissions",
+      "hook": "native",
+      "args": [
+        {
+          "body": {
+            "kind": "json",
+            "value": {
+              "model": "tts-alias",
+              "input": "Hi中😀",
+              "voice": "zh_female_vv_uranus_bigtts",
+              "response_format": "mp3"
+            }
+          },
+          "requestHeaders": {
+            "X-Stainless-Retry-Count": "1"
+          }
+        }
+      ],
+      "member": "synthesize",
+      "expectedError": "Automatic speech resubmission blocked"
+    },
+    {
+      "name": "reject retries before reserving quota",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "baseUrl": "https://openspeech.bytedance.com/",
+          "apiKey": "fixture-key",
+          "model": "tts-alias",
+          "upstreamModel": "seed-tts-2.0",
+          "publicTaskId": "task_public-4",
+          "requestBody": {
+            "model": "tts-alias",
+            "input": "Hi中😀",
+            "voice": "zh_female_vv_uranus_bigtts",
+            "response_format": "mp3"
+          },
+          "requestHeaders": {
+            "X-Stainless-Retry-Count": "1"
+          }
+        }
+      ],
+      "expectedError": "Automatic speech resubmission blocked"
+    },
+    {
+      "name": "reject SDK retries on generic submissions",
+      "hook": "buildSubmitRequest",
+      "args": [
+        {
+          "baseUrl": "https://openspeech.bytedance.com/",
+          "apiKey": "fixture-key",
+          "model": "tts-alias",
+          "upstreamModel": "seed-tts-2.0",
+          "publicTaskId": "task_public-4",
+          "requestBody": {
+            "model": "tts-alias",
+            "input": "Hi中😀",
+            "voice": "zh_female_vv_uranus_bigtts",
+            "response_format": "mp3"
+          },
+          "requestHeaders": {
+            "X-Stainless-Retry-Count": "2"
+          }
+        }
+      ],
+      "expectedError": "Automatic speech resubmission blocked"
+    },
+    {
+      "name": "reject missing task identifier",
+      "hook": "buildQueryRequest",
+      "args": [
+        {
+          "baseUrl": "https://openspeech.bytedance.com/",
+          "apiKey": "fixture-key",
+          "model": "asr-alias",
+          "upstreamModel": "volc.seedasr.auc",
+          "publicTaskId": "task_public-4",
+          "requestBody": {
+            "model": "asr-alias",
+            "audio_url": "https://media.example.com/a.wav?signature=demo",
+            "language": "zh-CN"
+          },
+          "action": "speech_to_text",
+          "taskId": ""
+        }
+      ],
+      "expectedError": "task ID"
+    },
+    {
+      "name": "reject invalid synthesis receipt",
+      "hook": "parseSubmitResponse",
+      "args": [
+        {
+          "baseUrl": "https://openspeech.bytedance.com/",
+          "apiKey": "fixture-key",
+          "model": "tts-alias",
+          "upstreamModel": "seed-tts-2.0",
+          "publicTaskId": "task_public-4",
+          "requestBody": {
+            "model": "tts-alias",
+            "input": "Hi中😀",
+            "voice": "zh_female_vv_uranus_bigtts",
+            "response_format": "mp3"
+          },
+          "action": "text_to_speech"
+        },
+        {
+          "body": {}
+        }
+      ],
+      "expectedError": "no valid synthesis task ID"
+    },
+    {
+      "name": "reject invalid recognition receipt",
+      "hook": "parseSubmitResponse",
+      "args": [
+        {
+          "baseUrl": "https://openspeech.bytedance.com/",
+          "apiKey": "fixture-key",
+          "model": "asr-alias",
+          "upstreamModel": "volc.seedasr.auc",
+          "publicTaskId": "task_public-4",
+          "requestBody": {
+            "model": "asr-alias",
+            "audio_url": "https://media.example.com/a.wav?signature=demo",
+            "language": "zh-CN"
+          },
+          "action": "speech_to_text"
+        },
+        {
+          "body": {
+            "output": {
+              "task_status": "PENDING"
+            }
+          }
+        }
+      ],
+      "expectedError": "rejected the recognition"
+    },
+    {
+      "name": "nonterminal task has no billable completion",
+      "hook": "extractUsageOnComplete",
+      "args": [
+        {
+          "action": "speech_to_text",
+          "taskId": "job01"
+        },
+        {
+          "status": "IN_PROGRESS"
+        },
+        {}
+      ],
+      "expected": null
+    },
+    {
+      "name": "failed task has no artifacts",
+      "hook": "listArtifacts",
+      "args": [
+        {
+          "status": "FAILURE",
+          "data": {
+            "audio_url": "https://media.example.com/audio.mp3"
+          },
+          "action": "text_to_speech"
+        }
+      ],
+      "expected": []
+    },
+    {
+      "name": "reject missing artifact",
+      "hook": "buildContentRequest",
+      "args": [
+        {
+          "artifactKey": "missing",
+          "data": {}
+        }
+      ],
+      "expectedError": "artifact_not_found"
+    },
+    {
+      "name": "audio artifact MIME type",
+      "hook": "listArtifacts",
+      "args": [
+        {
+          "status": "SUCCESS",
+          "action": "text_to_speech",
+          "data": {
+            "data": {
+              "audio_url": "https://media.example.com/audio.mp3"
+            }
+          }
+        }
+      ],
+      "expected": [
+        {
+          "key": "audio",
+          "type": "audio",
+          "mimeType": "audio/mpeg"
+        }
+      ]
+    },
+    {
+      "name": "never attach API credentials to media downloads",
+      "hook": "buildContentRequest",
+      "args": [
+        {
+          "artifactKey": "audio",
+          "data": {
+            "data": {
+              "audio_url": "https://media.example.com/audio.mp3"
+            }
+          },
+          "apiKey": "fixture-key"
+        }
+      ],
+      "expected": {
+        "method": "GET",
+        "url": "https://media.example.com/audio.mp3",
+        "credentialless": true
+      }
+    },
+    {
+      "name": "reject insecure artifact URLs",
+      "hook": "buildContentRequest",
+      "args": [
+        {
+          "artifactKey": "audio",
+          "data": {
+            "data": {
+              "audio_url": "http://media.example.com/audio.mp3"
+            }
+          }
+        }
+      ],
+      "expectedError": "HTTPS"
+    },
+    {
+      "name": "completion character usage 0",
+      "hook": "extractUsageOnComplete",
+      "args": [
+        {
+          "action": "text_to_speech",
+          "taskId": "job02"
+        },
+        {
+          "status": "SUCCESS",
+          "progress": "100%"
+        },
+        {
+          "data": {
+            "req_text_length": 0,
+            "synthesize_text_length": 999
+          }
+        }
+      ],
+      "expected": {
+        "characters": 0
+      }
+    },
+    {
+      "name": "completion character usage 13",
+      "hook": "extractUsageOnComplete",
+      "args": [
+        {
+          "action": "text_to_speech",
+          "taskId": "job02"
+        },
+        {
+          "status": "SUCCESS",
+          "progress": "100%"
+        },
+        {
+          "data": {
+            "req_text_length": 13,
+            "synthesize_text_length": 999
+          }
+        }
+      ],
+      "expected": {
+        "characters": 13
+      }
+    },
+    {
+      "name": "completion character usage 1.5",
+      "hook": "extractUsageOnComplete",
+      "args": [
+        {
+          "action": "text_to_speech",
+          "taskId": "job02"
+        },
+        {
+          "status": "SUCCESS",
+          "progress": "100%"
+        },
+        {
+          "data": {
+            "req_text_length": 1.5,
+            "synthesize_text_length": 999
+          }
+        }
+      ],
+      "expected": null
+    },
+    {
+      "name": "completion character usage -1",
+      "hook": "extractUsageOnComplete",
+      "args": [
+        {
+          "action": "text_to_speech",
+          "taskId": "job02"
+        },
+        {
+          "status": "SUCCESS",
+          "progress": "100%"
+        },
+        {
+          "data": {
+            "req_text_length": -1,
+            "synthesize_text_length": 999
+          }
+        }
+      ],
+      "expected": null
+    },
+    {
+      "name": "completion character usage 40001",
+      "hook": "extractUsageOnComplete",
+      "args": [
+        {
+          "action": "text_to_speech",
+          "taskId": "job02"
+        },
+        {
+          "status": "SUCCESS",
+          "progress": "100%"
+        },
+        {
+          "data": {
+            "req_text_length": 40001,
+            "synthesize_text_length": 999
+          }
+        }
+      ],
+      "expected": null
+    },
+    {
+      "name": "completion character usage None",
+      "hook": "extractUsageOnComplete",
+      "args": [
+        {
+          "action": "text_to_speech",
+          "taskId": "job02"
+        },
+        {
+          "status": "SUCCESS",
+          "progress": "100%"
+        },
+        {
+          "data": {
+            "req_text_length": null,
+            "synthesize_text_length": 999
+          }
+        }
+      ],
+      "expected": null
+    },
+    {
+      "name": "completion character usage '9'",
+      "hook": "extractUsageOnComplete",
+      "args": [
+        {
+          "action": "text_to_speech",
+          "taskId": "job02"
+        },
+        {
+          "status": "SUCCESS",
+          "progress": "100%"
+        },
+        {
+          "data": {
+            "req_text_length": "9",
+            "synthesize_text_length": 999
+          }
+        }
+      ],
+      "expected": null
+    },
+    {
+      "name": "invalid character container is not an explicit zero",
+      "hook": "extractUsageOnComplete",
+      "args": [
+        {
+          "action": "text_to_speech",
+          "taskId": "job02"
+        },
+        {
+          "status": "SUCCESS",
+          "progress": "100%"
+        },
+        {
+          "data": 0
+        }
+      ],
+      "expected": null
+    },
+    {
+      "name": "completion duration 0",
+      "hook": "extractUsageOnComplete",
+      "args": [
+        {
+          "action": "speech_to_text",
+          "taskId": "job01"
+        },
+        {
+          "status": "SUCCESS",
+          "progress": "100%"
+        },
+        {
+          "audio_info": {
+            "duration": 0
+          }
+        }
+      ],
+      "expected": {
+        "audio_seconds": 0
+      }
+    },
+    {
+      "name": "completion duration 10",
+      "hook": "extractUsageOnComplete",
+      "args": [
+        {
+          "action": "speech_to_text",
+          "taskId": "job01"
+        },
+        {
+          "status": "SUCCESS",
+          "progress": "100%"
+        },
+        {
+          "audio_info": {
+            "duration": 10000
+          }
+        }
+      ],
+      "expected": {
+        "audio_seconds": 10
+      }
+    },
+    {
+      "name": "completion duration 3600",
+      "hook": "extractUsageOnComplete",
+      "args": [
+        {
+          "action": "speech_to_text",
+          "taskId": "job01"
+        },
+        {
+          "status": "SUCCESS",
+          "progress": "100%"
+        },
+        {
+          "audio_info": {
+            "duration": 3600000
+          }
+        }
+      ],
+      "expected": {
+        "audio_seconds": 3600
+      }
+    },
+    {
+      "name": "completion duration 3601",
+      "hook": "extractUsageOnComplete",
+      "args": [
+        {
+          "action": "speech_to_text",
+          "taskId": "job01"
+        },
+        {
+          "status": "SUCCESS",
+          "progress": "100%"
+        },
+        {
+          "audio_info": {
+            "duration": 3601000
+          }
+        }
+      ],
+      "expected": null
+    },
+    {
+      "name": "completion duration -1",
+      "hook": "extractUsageOnComplete",
+      "args": [
+        {
+          "action": "speech_to_text",
+          "taskId": "job01"
+        },
+        {
+          "status": "SUCCESS",
+          "progress": "100%"
+        },
+        {
+          "audio_info": {
+            "duration": -1000
+          }
+        }
+      ],
+      "expected": null
+    },
+    {
+      "name": "completion duration None",
+      "hook": "extractUsageOnComplete",
+      "args": [
+        {
+          "action": "speech_to_text",
+          "taskId": "job01"
+        },
+        {
+          "status": "SUCCESS",
+          "progress": "100%"
+        },
+        {
+          "audio_info": {
+            "duration": null
+          }
+        }
+      ],
+      "expected": null
+    },
+    {
+      "name": "completion duration '9'",
+      "hook": "extractUsageOnComplete",
+      "args": [
+        {
+          "action": "speech_to_text",
+          "taskId": "job01"
+        },
+        {
+          "status": "SUCCESS",
+          "progress": "100%"
+        },
+        {
+          "audio_info": {
+            "duration": "9"
+          }
+        }
+      ],
+      "expected": null
+    },
+    {
+      "name": "invalid duration container is not an explicit zero",
+      "hook": "extractUsageOnComplete",
+      "args": [
+        {
+          "action": "speech_to_text",
+          "taskId": "job01"
+        },
+        {
+          "status": "SUCCESS",
+          "progress": "100%"
+        },
+        {
+          "usage": 0,
+          "audio_info": 0
+        }
+      ],
+      "expected": null
+    },
+    {
+      "name": "recognition failure is not described as an image",
+      "hook": "native",
+      "args": [
+        {},
+        {
+          "action": "speech_to_text",
+          "task_id": "task_public-4",
+          "status": "FAILURE"
+        }
+      ],
+      "member": "status",
+      "expected": {
+        "task_id": "task_public-4",
+        "status": "FAILURE",
+        "error": "Transcription failed"
+      }
+    },
+    {
+      "name": "extensionless audio requires a format",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "baseUrl": "https://openspeech.bytedance.com/",
+          "apiKey": "fixture-key",
+          "model": "asr-alias",
+          "upstreamModel": "volc.seedasr.auc",
+          "publicTaskId": "task_public-4",
+          "requestBody": {
+            "model": "asr-alias",
+            "audio_url": "https://media.example.com/download?id=1",
+            "language": "zh-CN"
+          }
+        }
+      ],
+      "expectedError": "Specify an MP3"
+    },
+    {
+      "name": "explicit recording format on a signed link",
+      "hook": "extractUsage",
+      "args": [
+        {
+          "baseUrl": "https://openspeech.bytedance.com/",
+          "apiKey": "fixture-key",
+          "model": "asr-alias",
+          "upstreamModel": "volc.seedasr.auc",
+          "publicTaskId": "task_public-4",
+          "requestBody": {
+            "model": "asr-alias",
+            "audio_url": "https://media.example.com/download?id=1",
+            "language": "zh-CN",
+            "format": "ogg"
+          }
+        }
+      ],
+      "expected": {
+        "audio_seconds": 3600
+      }
+    },
+    {
+      "name": "post query retries may pass through",
+      "hook": "signRequest",
+      "args": [
+        {},
+        {
+          "method": "POST",
+          "url": "https://openspeech.bytedance.com/api/v3/tts/query",
+          "headers": {
+            "X-Stainless-Retry-Count": "1"
+          }
+        }
+      ],
+      "expected": {}
+    },
+    {
+      "name": "synthesis receipt",
+      "hook": "parseSubmitResponse",
+      "args": [
+        {
+          "baseUrl": "https://openspeech.bytedance.com/",
+          "apiKey": "fixture-key",
+          "model": "tts-alias",
+          "upstreamModel": "seed-tts-2.0",
+          "publicTaskId": "task_public-4",
+          "requestBody": {
+            "model": "tts-alias",
+            "input": "Hi中😀",
+            "voice": "zh_female_vv_uranus_bigtts",
+            "response_format": "mp3"
+          }
+        },
+        {
+          "body": {
+            "code": 20000000,
+            "data": {
+              "task_id": "job02"
+            }
+          }
+        }
+      ],
+      "expected": {
+        "taskId": "job02",
+        "taskData": {}
+      }
+    },
+    {
+      "name": "synthesis query",
+      "hook": "buildQueryRequest",
+      "args": [
+        {
+          "baseUrl": "https://openspeech.bytedance.com/",
+          "apiKey": "fixture-key",
+          "model": "tts-alias",
+          "upstreamModel": "seed-tts-2.0",
+          "publicTaskId": "task_public-4",
+          "requestBody": {
+            "model": "tts-alias",
+            "input": "Hi中😀",
+            "voice": "zh_female_vv_uranus_bigtts",
+            "response_format": "mp3"
+          },
+          "action": "text_to_speech",
+          "taskId": "job02"
+        }
+      ],
+      "expected": {
+        "method": "POST",
+        "url": "https://openspeech.bytedance.com/api/v3/tts/query",
+        "headers": {
+          "Content-Type": "application/json",
+          "X-Api-Key": "fixture-key",
+          "X-Api-Resource-Id": "seed-tts-2.0"
+        },
+        "body": {
+          "task_id": "job02"
+        }
+      }
+    },
+    {
+      "name": "synthesis state 1",
+      "hook": "parseTaskResult",
+      "args": [
+        {
+          "action": "text_to_speech",
+          "taskId": "job02"
+        },
+        {
+          "code": 20000000,
+          "data": {
+            "task_status": 1,
+            "task_id": "job02",
+            "audio_url": "https://media.example.com/audio.mp3"
+          }
+        }
+      ],
+      "expected": {
+        "status": "IN_PROGRESS"
+      }
+    },
+    {
+      "name": "synthesis state 2",
+      "hook": "parseTaskResult",
+      "args": [
+        {
+          "action": "text_to_speech",
+          "taskId": "job02"
+        },
+        {
+          "code": 20000000,
+          "data": {
+            "task_status": 2,
+            "task_id": "job02",
+            "audio_url": "https://media.example.com/audio.mp3"
+          }
+        }
+      ],
+      "expected": {
+        "status": "SUCCESS",
+        "progress": "100%",
+        "url": "https://media.example.com/audio.mp3"
+      }
+    },
+    {
+      "name": "synthesis state 3",
+      "hook": "parseTaskResult",
+      "args": [
+        {
+          "action": "text_to_speech",
+          "taskId": "job02"
+        },
+        {
+          "code": 20000000,
+          "data": {
+            "task_status": 3,
+            "task_id": "job02",
+            "audio_url": "https://media.example.com/audio.mp3"
+          }
+        }
+      ],
+      "expected": {
+        "status": "FAILURE",
+        "reason": "Volcengine synthesis failed"
+      }
+    },
+    {
+      "name": "synthesis state 4",
+      "hook": "parseTaskResult",
+      "args": [
+        {
+          "action": "text_to_speech",
+          "taskId": "job02"
+        },
+        {
+          "code": 20000000,
+          "data": {
+            "task_status": 4,
+            "task_id": "job02",
+            "audio_url": "https://media.example.com/audio.mp3"
+          }
+        }
+      ],
+      "expected": {
+        "status": "UNKNOWN"
+      }
+    },
+    {
+      "name": "synthesis state '2'",
+      "hook": "parseTaskResult",
+      "args": [
+        {
+          "action": "text_to_speech",
+          "taskId": "job02"
+        },
+        {
+          "code": 20000000,
+          "data": {
+            "task_status": "2",
+            "task_id": "job02",
+            "audio_url": "https://media.example.com/audio.mp3"
+          }
+        }
+      ],
+      "expected": {
+        "status": "UNKNOWN"
+      }
+    },
+    {
+      "name": "synthesis state 0",
+      "hook": "parseTaskResult",
+      "args": [
+        {
+          "action": "text_to_speech",
+          "taskId": "job02"
+        },
+        {
+          "code": 20000000,
+          "data": {
+            "task_status": 0,
+            "task_id": "job02",
+            "audio_url": "https://media.example.com/audio.mp3"
+          }
+        }
+      ],
+      "expected": {
+        "status": "UNKNOWN"
+      }
+    },
+    {
+      "name": "mismatched job cannot complete",
+      "hook": "parseTaskResult",
+      "args": [
+        {
+          "action": "text_to_speech",
+          "taskId": "job02"
+        },
+        {
+          "code": 20000000,
+          "data": {
+            "task_status": 2,
+            "task_id": "other",
+            "audio_url": "https://media.example.com/audio.mp3"
+          }
+        }
+      ],
+      "expected": {
+        "status": "UNKNOWN"
+      }
+    },
+    {
+      "name": "temporary query error",
+      "hook": "parseTaskResult",
+      "args": [
+        {
+          "action": "text_to_speech",
+          "taskId": "job02"
+        },
+        {
+          "code": 55000000
+        }
+      ],
+      "expected": {
+        "status": "UNKNOWN"
+      }
+    },
+    {
+      "name": "recognition receipt uses request ID",
+      "hook": "parseSubmitResponse",
+      "args": [
+        {
+          "baseUrl": "https://openspeech.bytedance.com/",
+          "apiKey": "fixture-key",
+          "model": "asr-alias",
+          "upstreamModel": "volc.seedasr.auc",
+          "publicTaskId": "task_public-4",
+          "requestBody": {
+            "model": "asr-alias",
+            "audio_url": "https://media.example.com/a.wav?signature=demo",
+            "language": "zh-CN"
+          }
+        },
+        {
+          "headers": {
+            "x-api-status-code": [
+              "20000000"
+            ]
+          },
+          "body": {}
+        }
+      ],
+      "expected": {
+        "taskId": "1bb89862-18f1-5433-85ea-547fcdaae749",
+        "taskData": {}
+      }
+    },
+    {
+      "name": "recognition query reuses the job ID",
+      "hook": "buildQueryRequest",
+      "args": [
+        {
+          "baseUrl": "https://openspeech.bytedance.com/",
+          "apiKey": "fixture-key",
+          "model": "asr-alias",
+          "upstreamModel": "volc.seedasr.auc",
+          "publicTaskId": "task_public-4",
+          "requestBody": {
+            "model": "asr-alias",
+            "audio_url": "https://media.example.com/a.wav?signature=demo",
+            "language": "zh-CN"
+          },
+          "action": "speech_to_text",
+          "taskId": "1bb89862-18f1-5433-85ea-547fcdaae749"
+        }
+      ],
+      "expected": {
+        "method": "POST",
+        "url": "https://openspeech.bytedance.com/api/v3/auc/bigmodel/query",
+        "headers": {
+          "Content-Type": "application/json",
+          "X-Api-Key": "fixture-key",
+          "X-Api-Resource-Id": "volc.seedasr.auc",
+          "X-Api-Request-Id": "1bb89862-18f1-5433-85ea-547fcdaae749"
+        },
+        "body": {}
+      }
+    },
+    {
+      "name": "recognition duration preserves milliseconds",
+      "hook": "extractUsageOnComplete",
+      "args": [
+        {
+          "action": "speech_to_text",
+          "taskId": "job01"
+        },
+        {
+          "status": "SUCCESS",
+          "progress": "100%"
+        },
+        {
+          "audio_info": {
+            "duration": 12345
+          }
+        }
+      ],
+      "expected": {
+        "audio_seconds": 12.345
+      }
+    },
+    {
+      "name": "ASR provider status 20000000",
+      "hook": "parseTaskResult",
+      "args": [
+        {
+          "action": "speech_to_text",
+          "taskId": "job01"
+        },
+        {
+          "audio_info": {
+            "duration": 12345
+          },
+          "result": {
+            "text": "Hello"
+          }
+        },
+        {
+          "headers": {
+            "X-Api-Status-Code": "20000000"
+          }
+        }
+      ],
+      "expected": {
+        "status": "SUCCESS",
+        "progress": "100%"
+      }
+    },
+    {
+      "name": "ASR provider status 20000001",
+      "hook": "parseTaskResult",
+      "args": [
+        {
+          "action": "speech_to_text",
+          "taskId": "job01"
+        },
+        {
+          "audio_info": {
+            "duration": 12345
+          },
+          "result": {
+            "text": "Hello"
+          }
+        },
+        {
+          "headers": {
+            "X-Api-Status-Code": "20000001"
+          }
+        }
+      ],
+      "expected": {
+        "status": "IN_PROGRESS"
+      }
+    },
+    {
+      "name": "ASR provider status 20000002",
+      "hook": "parseTaskResult",
+      "args": [
+        {
+          "action": "speech_to_text",
+          "taskId": "job01"
+        },
+        {
+          "audio_info": {
+            "duration": 12345
+          },
+          "result": {
+            "text": "Hello"
+          }
+        },
+        {
+          "headers": {
+            "X-Api-Status-Code": "20000002"
+          }
+        }
+      ],
+      "expected": {
+        "status": "QUEUED"
+      }
+    },
+    {
+      "name": "ASR provider status 20000003",
+      "hook": "parseTaskResult",
+      "args": [
+        {
+          "action": "speech_to_text",
+          "taskId": "job01"
+        },
+        {
+          "audio_info": {
+            "duration": 12345
+          }
+        },
+        {
+          "headers": {
+            "X-Api-Status-Code": "20000003"
+          }
+        }
+      ],
+      "expected": {
+        "status": "FAILURE",
+        "reason": "No speech detected in the recording"
+      }
+    },
+    {
+      "name": "ASR provider status 45000006",
+      "hook": "parseTaskResult",
+      "args": [
+        {
+          "action": "speech_to_text",
+          "taskId": "job01"
+        },
+        {
+          "audio_info": {
+            "duration": 12345
+          },
+          "result": {
+            "text": "Hello"
+          }
+        },
+        {
+          "headers": {
+            "X-Api-Status-Code": "45000006"
+          }
+        }
+      ],
+      "expected": {
+        "status": "FAILURE",
+        "reason": "Volcengine rejected the recording"
+      }
+    },
+    {
+      "name": "ASR provider status 45999999",
+      "hook": "parseTaskResult",
+      "args": [
+        {
+          "action": "speech_to_text",
+          "taskId": "job01"
+        },
+        {
+          "audio_info": {
+            "duration": 12345
+          },
+          "result": {
+            "text": "Hello"
+          }
+        },
+        {
+          "headers": {
+            "X-Api-Status-Code": "45999999"
+          }
+        }
+      ],
+      "expected": {
+        "status": "UNKNOWN"
+      }
+    },
+    {
+      "name": "ASR provider status 55000000",
+      "hook": "parseTaskResult",
+      "args": [
+        {
+          "action": "speech_to_text",
+          "taskId": "job01"
+        },
+        {
+          "audio_info": {
+            "duration": 12345
+          },
+          "result": {
+            "text": "Hello"
+          }
+        },
+        {
+          "headers": {
+            "X-Api-Status-Code": "55000000"
+          }
+        }
+      ],
+      "expected": {
+        "status": "UNKNOWN"
+      }
+    },
+    {
+      "name": "ASR provider status 55000031",
+      "hook": "parseTaskResult",
+      "args": [
+        {
+          "action": "speech_to_text",
+          "taskId": "job01"
+        },
+        {
+          "audio_info": {
+            "duration": 12345
+          },
+          "result": {
+            "text": "Hello"
+          }
+        },
+        {
+          "headers": {
+            "X-Api-Status-Code": "55000031"
+          }
+        }
+      ],
+      "expected": {
+        "status": "UNKNOWN"
+      }
+    },
+    {
+      "name": "ASR provider status 55001010",
+      "hook": "parseTaskResult",
+      "args": [
+        {
+          "action": "speech_to_text",
+          "taskId": "job01"
+        },
+        {
+          "audio_info": {
+            "duration": 12345
+          },
+          "result": {
+            "text": "Hello"
+          }
+        },
+        {
+          "headers": {
+            "X-Api-Status-Code": "55001010"
+          }
+        }
+      ],
+      "expected": {
+        "status": "FAILURE",
+        "reason": "Volcengine transcription timed out"
+      }
+    },
+    {
+      "name": "ASR provider status 55001011",
+      "hook": "parseTaskResult",
+      "args": [
+        {
+          "action": "speech_to_text",
+          "taskId": "job01"
+        },
+        {
+          "audio_info": {
+            "duration": 12345
+          },
+          "result": {
+            "text": "Hello"
+          }
+        },
+        {
+          "headers": {
+            "X-Api-Status-Code": "55001011"
+          }
+        }
+      ],
+      "expected": {
+        "status": "FAILURE",
+        "reason": "Volcengine transcription timed out"
+      }
+    },
+    {
+      "name": "ASR provider status unrecognized",
+      "hook": "parseTaskResult",
+      "args": [
+        {
+          "action": "speech_to_text",
+          "taskId": "job01"
+        },
+        {
+          "audio_info": {
+            "duration": 12345
+          },
+          "result": {
+            "text": "Hello"
+          }
+        },
+        {
+          "headers": {
+            "X-Api-Status-Code": "unrecognized"
+          }
+        }
+      ],
+      "expected": {
+        "status": "UNKNOWN"
+      }
+    },
+    {
+      "name": "missing ASR status",
+      "hook": "parseTaskResult",
+      "args": [
+        {
+          "action": "speech_to_text",
+          "taskId": "job01"
+        },
+        {
+          "audio_info": {
+            "duration": 12345
+          },
+          "result": {
+            "text": "Hello"
+          }
+        },
+        {}
+      ],
+      "expected": {
+        "status": "UNKNOWN"
+      }
+    },
+    {
+      "name": "missing ASR result",
+      "hook": "parseTaskResult",
+      "args": [
+        {
+          "action": "speech_to_text",
+          "taskId": "job01"
+        },
+        {},
+        {
+          "headers": {
+            "X-Api-Status-Code": "20000000"
+          }
+        }
+      ],
+      "expected": {
+        "status": "UNKNOWN"
+      }
+    },
+    {
+      "name": "recognition final duration None",
+      "hook": "parseTaskResult",
+      "args": [
+        {
+          "action": "speech_to_text",
+          "taskId": "job01"
+        },
+        {
+          "audio_info": {
+            "duration": null
+          },
+          "result": {
+            "text": "Hello"
+          }
+        },
+        {
+          "headers": {
+            "X-Api-Status-Code": "20000000"
+          }
+        }
+      ],
+      "expected": {
+        "status": "FAILURE",
+        "reason": "Missing or invalid billed recognition duration"
+      }
+    },
+    {
+      "name": "recognition final duration -1",
+      "hook": "parseTaskResult",
+      "args": [
+        {
+          "action": "speech_to_text",
+          "taskId": "job01"
+        },
+        {
+          "audio_info": {
+            "duration": -1
+          },
+          "result": {
+            "text": "Hello"
+          }
+        },
+        {
+          "headers": {
+            "X-Api-Status-Code": "20000000"
+          }
+        }
+      ],
+      "expected": {
+        "status": "FAILURE",
+        "reason": "Missing or invalid billed recognition duration"
+      }
+    },
+    {
+      "name": "recognition final duration 0",
+      "hook": "parseTaskResult",
+      "args": [
+        {
+          "action": "speech_to_text",
+          "taskId": "job01"
+        },
+        {
+          "audio_info": {
+            "duration": 0
+          },
+          "result": {
+            "text": "Hello"
+          }
+        },
+        {
+          "headers": {
+            "X-Api-Status-Code": "20000000"
+          }
+        }
+      ],
+      "expected": {
+        "status": "SUCCESS",
+        "progress": "100%"
+      }
+    },
+    {
+      "name": "recognition final duration 3600001",
+      "hook": "parseTaskResult",
+      "args": [
+        {
+          "action": "speech_to_text",
+          "taskId": "job01"
+        },
+        {
+          "audio_info": {
+            "duration": 3600001
+          },
+          "result": {
+            "text": "Hello"
+          }
+        },
+        {
+          "headers": {
+            "X-Api-Status-Code": "20000000"
+          }
+        }
+      ],
+      "expected": {
+        "status": "FAILURE",
+        "reason": "Missing or invalid billed recognition duration"
+      }
+    },
+    {
+      "name": "recognition final duration 0.5",
+      "hook": "parseTaskResult",
+      "args": [
+        {
+          "action": "speech_to_text",
+          "taskId": "job01"
+        },
+        {
+          "audio_info": {
+            "duration": 0.5
+          },
+          "result": {
+            "text": "Hello"
+          }
+        },
+        {
+          "headers": {
+            "X-Api-Status-Code": "20000000"
+          }
+        }
+      ],
+      "expected": {
+        "status": "FAILURE",
+        "reason": "Missing or invalid billed recognition duration"
+      }
+    },
+    {
+      "name": "native transcript omits internal details",
+      "hook": "native",
+      "args": [
+        {},
+        {
+          "task_id": "task_public-4",
+          "status": "SUCCESS",
+          "data": {
+            "audio_info": {
+              "duration": 12345
+            },
+            "result": {
+              "text": "Hello"
+            }
+          }
+        }
+      ],
+      "member": "status",
+      "expected": {
+        "task_id": "task_public-4",
+        "status": "SUCCESS",
+        "text": "Hello"
+      }
+    },
+    {
+      "name": "direct audio relay binary",
+      "hook": "convertRequest",
+      "args": [
+        {},
+        {
+          "model": "seed-tts-2.0",
+          "body": {
+            "model": "tts-alias",
+            "input": "Hi中😀",
+            "voice": "zh_female_vv_uranus_bigtts",
+            "response_format": "mp3",
+            "stream_format": "audio"
+          },
+          "stream": false
+        }
+      ],
+      "expected": {
+        "method": "POST",
+        "path": "/api/v3/tts/unidirectional",
+        "stream": true,
+        "headers": {
+          "X-Stainless-Retry-Count": "unverified",
+          "X-Api-Resource-Id": "seed-tts-2.0",
+          "X-Control-Require-Usage-Tokens-Return": "*"
+        },
+        "body": {
+          "req_params": {
+            "text": "Hi中😀",
+            "speaker": "zh_female_vv_uranus_bigtts",
+            "audio_params": {
+              "format": "mp3",
+              "sample_rate": 24000
+            }
+          }
+        },
+        "state": {
+          "received": false,
+          "sse": false
+        }
+      }
+    },
+    {
+      "name": "direct audio relay SSE",
+      "hook": "convertRequest",
+      "args": [
+        {},
+        {
+          "model": "seed-tts-2.0",
+          "body": {
+            "model": "tts-alias",
+            "input": "Hi中😀",
+            "voice": "zh_female_vv_uranus_bigtts",
+            "response_format": "mp3",
+            "stream_format": "sse"
+          },
+          "stream": false
+        }
+      ],
+      "expected": {
+        "method": "POST",
+        "path": "/api/v3/tts/unidirectional",
+        "stream": true,
+        "headers": {
+          "X-Stainless-Retry-Count": "unverified",
+          "X-Api-Resource-Id": "seed-tts-2.0",
+          "X-Control-Require-Usage-Tokens-Return": "*"
+        },
+        "body": {
+          "req_params": {
+            "text": "Hi中😀",
+            "speaker": "zh_female_vv_uranus_bigtts",
+            "audio_params": {
+              "format": "mp3",
+              "sample_rate": 24000
+            }
+          }
+        },
+        "state": {
+          "received": false,
+          "sse": true
+        }
+      }
+    },
+    {
+      "name": "reject recognition on Speech relay",
+      "hook": "convertRequest",
+      "args": [
+        {},
+        {
+          "model": "volc.seedasr.auc",
+          "body": {
+            "model": "tts-alias",
+            "input": "Hi中😀",
+            "voice": "zh_female_vv_uranus_bigtts",
+            "response_format": "mp3"
+          }
+        }
+      ],
+      "expectedError": "Unsupported speech synthesis"
+    },
+    {
+      "name": "sanitize provider HTTP 400",
+      "hook": "convertResponse",
+      "args": [
+        {},
+        {
+          "status": 400,
+          "body": "private upstream detail"
+        }
+      ],
+      "expected": {
+        "error": {
+          "status": 400,
+          "message": "Speech provider rejected the request"
+        }
+      }
+    },
+    {
+      "name": "sanitize provider HTTP 401",
+      "hook": "convertResponse",
+      "args": [
+        {},
+        {
+          "status": 401,
+          "body": "private upstream detail"
+        }
+      ],
+      "expected": {
+        "error": {
+          "status": 401,
+          "message": "Speech provider authentication failed"
+        }
+      }
+    },
+    {
+      "name": "sanitize provider HTTP 403",
+      "hook": "convertResponse",
+      "args": [
+        {},
+        {
+          "status": 403,
+          "body": "private upstream detail"
+        }
+      ],
+      "expected": {
+        "error": {
+          "status": 403,
+          "message": "Speech provider authentication failed"
+        }
+      }
+    },
+    {
+      "name": "sanitize provider HTTP 429",
+      "hook": "convertResponse",
+      "args": [
+        {},
+        {
+          "status": 429,
+          "body": "private upstream detail"
+        }
+      ],
+      "expected": {
+        "error": {
+          "status": 424,
+          "message": "Speech provider did not deliver audio. Check the original request before retrying."
+        }
+      }
+    },
+    {
+      "name": "sanitize provider HTTP 503",
+      "hook": "convertResponse",
+      "args": [
+        {},
+        {
+          "status": 503,
+          "body": "private upstream detail"
+        }
+      ],
+      "expected": {
+        "error": {
+          "status": 424,
+          "message": "Speech provider did not deliver audio. Check the original request before retrying."
+        }
+      }
+    },
+    {
+      "name": "reject malformed JSON",
+      "hook": "convertStreamEvent",
+      "args": [
+        {},
+        {
+          "data": "{"
+        }
+      ],
+      "expected": {
+        "error": {
+          "status": 424,
+          "message": "Speech provider returned an incomplete or invalid audio stream"
+        }
+      }
+    },
+    {
+      "name": "reject bad base64",
+      "hook": "convertStreamEvent",
+      "args": [
+        {},
+        {
+          "data": "{\"code\":0,\"data\":\"***\"}"
+        }
+      ],
+      "expected": {
+        "error": {
+          "status": 424,
+          "message": "Speech provider returned an incomplete or invalid audio stream"
+        }
+      }
+    },
+    {
+      "name": "reject empty stream",
+      "hook": "convertStreamEvent",
+      "args": [
+        {},
+        {
+          "done": true
+        }
+      ],
+      "expected": {
+        "error": {
+          "status": 424,
+          "message": "Speech provider returned an incomplete or invalid audio stream"
+        }
+      }
+    },
+    {
+      "name": "reject unrecognized event",
+      "hook": "convertStreamEvent",
+      "args": [
+        {},
+        {
+          "data": "{\"code\":9111}"
+        }
+      ],
+      "expected": {
+        "error": {
+          "status": 424,
+          "message": "Speech provider returned an incomplete or invalid audio stream"
+        }
+      }
+    },
+    {
+      "name": "reject no audio at completion",
+      "hook": "convertStreamEvent",
+      "args": [
+        {},
+        {
+          "data": "{\"code\":20000000,\"usage\":{\"text_words\":5}}"
+        }
+      ],
+      "expected": {
+        "error": {
+          "status": 424,
+          "message": "Speech provider returned an incomplete or invalid audio stream"
+        }
+      }
+    },
+    {
+      "name": "emit binary chunk without a second download",
+      "hook": "convertStreamEvent",
+      "args": [
+        {
+          "state": {
+            "sse": false
+          }
+        },
+        {
+          "data": "{\"code\":0,\"data\":\"AQID\"}"
+        }
+      ],
+      "expected": {
+        "state": {
+          "sse": false,
+          "received": true,
+          "finished": false
+        },
+        "chunks": [
+          {
+            "bodyBase64": "AQID"
+          }
+        ],
+        "contentType": "audio/mpeg"
+      }
+    },
+    {
+      "name": "emit a single speech delta",
+      "hook": "convertStreamEvent",
+      "args": [
+        {
+          "state": {
+            "sse": true
+          }
+        },
+        {
+          "data": "{\"code\":0,\"data\":\"AQID\"}"
+        }
+      ],
+      "expected": {
+        "state": {
+          "sse": true,
+          "received": true,
+          "finished": false
+        },
+        "events": [
+          {
+            "data": {
+              "type": "speech.audio.delta",
+              "audio": "AQID"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "speech done usage 0",
+      "hook": "convertStreamEvent",
+      "args": [
+        {
+          "state": {
+            "sse": true,
+            "received": true
+          }
+        },
+        {
+          "data": "{\"code\":20000000,\"usage\":{\"text_words\":0}}"
+        }
+      ],
+      "expected": {
+        "state": {
+          "sse": true,
+          "received": true,
+          "finished": true,
+          "characters": 0
+        },
+        "events": [
+          {
+            "data": {
+              "type": "speech.audio.done",
+              "usage": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "speech done usage 5",
+      "hook": "convertStreamEvent",
+      "args": [
+        {
+          "state": {
+            "sse": true,
+            "received": true
+          }
+        },
+        {
+          "data": "{\"code\":20000000,\"usage\":{\"text_words\":5}}"
+        }
+      ],
+      "expected": {
+        "state": {
+          "sse": true,
+          "received": true,
+          "finished": true,
+          "characters": 5
+        },
+        "events": [
+          {
+            "data": {
+              "type": "speech.audio.done",
+              "usage": {
+                "input_tokens": 5,
+                "output_tokens": 0,
+                "total_tokens": 5
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "speech done usage -1",
+      "hook": "convertStreamEvent",
+      "args": [
+        {
+          "state": {
+            "sse": true,
+            "received": true
+          }
+        },
+        {
+          "data": "{\"code\":20000000,\"usage\":{\"text_words\":-1}}"
+        }
+      ],
+      "expected": {
+        "state": {
+          "sse": true,
+          "received": true,
+          "finished": true
+        },
+        "events": [
+          {
+            "data": {
+              "type": "speech.audio.done"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "speech done usage None",
+      "hook": "convertStreamEvent",
+      "args": [
+        {
+          "state": {
+            "sse": true,
+            "received": true
+          }
+        },
+        {
+          "data": "{\"code\":20000000,\"usage\":{\"text_words\":null}}"
+        }
+      ],
+      "expected": {
+        "state": {
+          "sse": true,
+          "received": true,
+          "finished": true
+        },
+        "events": [
+          {
+            "data": {
+              "type": "speech.audio.done"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "speech done usage '2'",
+      "hook": "convertStreamEvent",
+      "args": [
+        {
+          "state": {
+            "sse": true,
+            "received": true
+          }
+        },
+        {
+          "data": "{\"code\":20000000,\"usage\":{\"text_words\":\"2\"}}"
+        }
+      ],
+      "expected": {
+        "state": {
+          "sse": true,
+          "received": true,
+          "finished": true
+        },
+        "events": [
+          {
+            "data": {
+              "type": "speech.audio.done"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "no duplicate done on stream close",
+      "hook": "convertStreamEvent",
+      "args": [
+        {
+          "state": {
+            "sse": true,
+            "received": true,
+            "finished": true
+          }
+        },
+        {
+          "done": true
+        }
+      ],
+      "expected": {}
+    }
+  ]
+}
