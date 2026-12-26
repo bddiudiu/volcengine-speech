@@ -8,23 +8,25 @@ locale: zh-CN
 ## 渠道设置
 
 1. 在支持任务插件和提供商转发的 New API 网关安装并启用 `bddiudiu_volcengine-speech`，已用 `v1.0.0-rc.53` 验证。新建**任务插件（类型 61）**渠道，绑定**火山引擎豆包语音**。
-2. 填写火山引擎语音服务的 API Key，无需前缀。插件使用 `X-Api-Key` 和映射后的资源 ID，不支持旧版 App ID 与 Access Token 组合。Base URL 留空时使用 `https://openspeech.bytedance.com`。 地址末尾无需追加 API 路径。客户端使用自己的 New API 令牌访问网关。
+2. 填写火山引擎语音服务的 API Key，无需前缀。插件使用 `X-Api-Key` 和映射后的资源 ID，不支持旧版 App ID 与 Access Token 组合。Base URL 留空时使用 `https://openspeech.bytedance.com`。地址末尾无需追加 API 路径。客户端使用自己的 New API 令牌访问网关。
 3. 选择用户分组和已开通的模型。使用别名时，将对外名称加入渠道模型列表，并映射到支持的上游模型。按需启用 Speech 转发。
 4. 分别配置任务定价和普通 Speech 定价。保持后台轮询开启。将 `TaskPublicAddress` 或其回退项 `ServerAddress` 设为客户端可访问的网关地址，用于生成签名下载链接。
 
-## 避免重复提交
+## 普通客户端与自动重试
 
-使用 **`POST /v1/audio/speech`** 时，将下面这条规则合并到渠道的请求头覆盖配置。所有承接同一模型的渠道都要配置，包括故障切换渠道。
+**普通客户端可直接调用 `POST /v1/audio/speech`，无需特殊请求头。** 网关从合成响应中直接读取音频，避开了结算后再下载文件的失败环节。若网关到客户端之间的响应丢失，已经完成的首次合成仍可能计费。
+
+**可选的重试保护。** 如果客户端不发送重试计数，请关闭合成 POST 的自动重试。如果 SDK 会在重试时递增 `X-Stainless-Retry-Count`，可在承接该模型的各个 Speech 渠道中保留或添加以下请求头覆盖规则，包括故障切换渠道。[OpenAI Go SDK](https://github.com/openai/openai-go/blob/v1.12.0/README.md#retries) 首次发送 0，重试时自动递增。
 
 ```json
 {"X-Stainless-Retry-Count":"{client_header:X-Stainless-Retry-Count}"}
 ```
 
-首次请求须携带 `X-Stainless-Retry-Count: 0`。[OpenAI Go SDK](https://github.com/openai/openai-go/blob/v1.12.0/README.md#retries) 会自动设置计数。用 curl 单次调用时传 0，保持自动重试关闭。切勿在渠道里把值固定为 0。缺少计数、计数无效或大于 0 时，插件会在联系厂商前阻止 Speech 请求。官方 rc.53 可能对被拦截的请求返回 HTTP 500。
+未转发时，Speech 插件看不到客户端计数。启用转发后，未携带计数和计数为 0 的请求均可通过。如果转发的计数不是 `0`，插件会在联系厂商前拦截请求。官方 rc.53 可能对被拦截的请求返回 HTTP 500。切勿在渠道里将计数固定为 0，也不要对所有重试重复发送 0。
 
-Speech 直接返回音频，无需先合成再下载临时文件。该入口不生成可恢复的网关任务 ID。响应丢失时，首次合成仍可能已完成并计费。请先核对消费日志，确认后再决定是否发起新请求。
+**需要重新下载时，请使用任务接口。** 只提交一次，保存公开的 `task_id`。在源文件有效期内，下载失败只重试该任务的产物 GET。任务钩子可直接读取客户端的重试计数，无需配置转发。若 POST 未收到回执，先查网关记录，确认是否已受理。任务状态未知时，预扣可能保留至后续轮询确认结果或网关判定超时。
 
-**需要重新下载时，请用任务接口。** 只提交一次，保存网关返回的 `task_id`。源文件有效期内，下载失败只重试原任务的产物 GET。任务提交允许客户端省略计数，携带时只接受 0。请关闭无计数客户端和代理对 POST 的自动重试。上游超时且受理结果不明时，避免网关自动重发或切换渠道。插件无法跨请求保存幂等记录，重新发起 POST、重置计数或代理重放仍可能产生新费用。上游状态未知时，预扣可能保留至后续轮询确认结果或网关判定超时。
+Speech 不生成可恢复的网关任务 ID。拦截重复提交也无法找回首次交付时丢失的音频。无标记重发、重置计数和代理重放仍会产生新请求。仅设置 `Idempotency-Key` 也无法让该版本的网关自动去重。用户可能有意多次合成相同文本，插件不会仅凭文本相同拒绝合成。
 
 ## 模型和输入
 
@@ -84,7 +86,6 @@ curl --fail-with-body https://gateway.example.com/v1/tasks/bddiudiu_volcengine-s
 curl --fail-with-body https://gateway.example.com/v1/audio/speech \
   -H 'Authorization: Bearer sk-...' \
   -H 'Content-Type: application/json' \
-  -H 'X-Stainless-Retry-Count: 0' \
   -d '{"model":"seed-tts-2.0","input":"欢迎收听今天的节目。","voice":"zh_female_vv_uranus_bigtts","response_format":"mp3"}' \
   --output speech.mp3
 ```

@@ -1,16 +1,18 @@
 ---
 changelogVersion: 1
 plugin: "bddiudiu_volcengine-speech"
-version: "1.0.0"
+version: "1.0.1"
 locale: zh-CN
 ---
 # Changelog
 
-## [1.0.0]
+## [1.0.1]
 
-### Added
+### Changed
 
-- 支持 `seed-tts-2.0` 合成 MP3，可直接接收 Speech 音频，也可提交任务后下载。
-- 支持 `volc.seedasr.auc`、`volc.bigasr.auc` 识别单个 HTTPS 录音文件，并通过网关公开任务 ID 获取结果。
-- 合成任务上报计费字符数，识别任务上报实测录音秒数。
-- 拦截带有自动重试标记的重复提交，保留原任务查询和下载能力。
+- 允许客户端直接使用 `/v1/audio/speech`，无需提供重试计数或配置渠道请求头转发。
+- 保留对已转发的非零或无效重试计数的拦截，未携带计数的请求仍能正常提交。
+
+### Migration
+
+- 如果客户端会在重试时递增 `X-Stainless-Retry-Count`，请保留已有的动态转发规则。若无法获取计数，请关闭客户端对合成 POST 的自动重试。

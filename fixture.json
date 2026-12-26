@@ -777,7 +777,7 @@
           }
         }
       ],
-      "expectedError": "Speech requires X-Stainless"
+      "expectedError": "Automatic speech resubmission blocked"
     },
     {
       "name": "outbound submission with retry marker abc",
@@ -2278,7 +2278,6 @@
         "path": "/api/v3/tts/unidirectional",
         "stream": true,
         "headers": {
-          "X-Stainless-Retry-Count": "unverified",
           "X-Api-Resource-Id": "seed-tts-2.0",
           "X-Control-Require-Usage-Tokens-Return": "*"
         },
@@ -2320,7 +2319,6 @@
         "path": "/api/v3/tts/unidirectional",
         "stream": true,
         "headers": {
-          "X-Stainless-Retry-Count": "unverified",
           "X-Api-Resource-Id": "seed-tts-2.0",
           "X-Control-Require-Usage-Tokens-Return": "*"
         },
@@ -2748,6 +2746,34 @@
         },
         {
           "done": true
+        }
+      ],
+      "expected": {}
+    },
+    {
+      "name": "allow a submission without the optional retry counter",
+      "hook": "signRequest",
+      "args": [
+        {},
+        {
+          "method": "POST",
+          "url": "https://speech.example.com/submit",
+          "headers": {}
+        }
+      ],
+      "expected": {}
+    },
+    {
+      "name": "allow unrelated headers without a retry counter",
+      "hook": "signRequest",
+      "args": [
+        {},
+        {
+          "method": "POST",
+          "url": "https://speech.example.com/submit",
+          "headers": {
+            "X-Client-Tag": "test"
+          }
         }
       ],
       "expected": {}

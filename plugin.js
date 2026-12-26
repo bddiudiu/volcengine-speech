@@ -4,7 +4,7 @@
 export const meta = {
   "apiVersion": 1,
   "key": "bddiudiu_volcengine-speech",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": {
     "en": "Volcengine Speech",
     "zh": "火山引擎豆包语音"
@@ -118,16 +118,13 @@ export const meta = {
   ]
 };
 
-// New API exposes client headers to task hooks. For provider requests the
-// channel must replace the sentinel with the client header before signRequest.
+// Task hooks receive the client headers directly. Speech can inspect only
+// headers the gateway forwards. An absent counter is valid for ordinary clients.
 // Never block a poll or an artifact download, only a repeated submission.
 function rejectAutomaticResubmit(headers) {
   for (const name of Object.keys(headers || {})) {
     if (name.toLowerCase() !== "x-stainless-retry-count") continue;
     const count = String(headers[name]).trim();
-    if (count === "unverified") {
-      throw new Error("Speech requires X-Stainless-Retry-Count. Forward the client header in the channel settings.");
-    }
     if (count !== "0") {
       throw new Error("Automatic speech resubmission blocked. Check the original job before submitting another request.");
     }
@@ -413,7 +410,7 @@ export function convertRequest(_ctx, request) {
     method: "POST",
     path: meta.relay[0].upstream_path,
     stream: true,
-    headers: { "X-Api-Resource-Id": request.model, "X-Control-Require-Usage-Tokens-Return": "*", "X-Stainless-Retry-Count": "unverified" },
+    headers: { "X-Api-Resource-Id": request.model, "X-Control-Require-Usage-Tokens-Return": "*" },
     body: { req_params: synthesisPayload(input) },
     state: { sse, received: false },
   };

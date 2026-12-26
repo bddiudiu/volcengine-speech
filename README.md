@@ -14,19 +14,21 @@ Generate MP3 audio or transcribe one recording at a time. Use a task to keep a p
 3. Enable the appropriate groups and models. For aliases, add each public name to the channel and map it to a supported upstream model. Enable the Speech relay if needed.
 4. Configure task pricing and ordinary Speech pricing separately. Keep background polling on. Set `TaskPublicAddress` or its fallback `ServerAddress` to a client-accessible gateway origin for signed downloads.
 
-## Preventing duplicate submissions
+## Speech clients and retries
 
-**For `POST /v1/audio/speech`**, merge this entry into the channel's request header override. Apply it on every channel serving the model, including failover routes.
+**Ordinary clients can call `POST /v1/audio/speech` without a special header.** The gateway reads audio from the synthesis response itself. There is no separate download that could fail after settlement. A completed synthesis can still be billed if the response is lost between the gateway and the client.
+
+**Optional retry protection.** If the client does not send a retry counter, disable automatic retries of synthesis POSTs. For SDKs that increment `X-Stainless-Retry-Count`, keep or add the following override on every Speech channel serving the model, including failover channels. The [OpenAI Go SDK](https://github.com/openai/openai-go/blob/v1.12.0/README.md#retries) sends a zero counter on the first attempt and increments it on retries.
 
 ```json
 {"X-Stainless-Retry-Count":"{client_header:X-Stainless-Retry-Count}"}
 ```
 
-The first request must carry `X-Stainless-Retry-Count: 0`. The [OpenAI Go SDK](https://github.com/openai/openai-go/blob/v1.12.0/README.md#retries) sends a counter automatically. For a one-off curl call, send zero and leave retries off. Never hard-code zero in the channel. Missing or invalid counters and positive retry counts stop Speech before it contacts the provider. New API rc.53 may return HTTP 500 for a blocked attempt.
+Without forwarding, the Speech converter cannot see the client's counter. With forwarding, a missing counter or zero is accepted. The plugin blocks any forwarded value other than `0` before contacting the provider. New API rc.53 can return HTTP 500 on a blocked attempt. Never hard-code zero on the channel or attach it to all attempts.
 
-Speech returns inline audio without an intermediate file download. It has no persistent gateway task ID. A lost response can still leave one completed, billable synthesis. Check the first request in the usage log before starting another.
+**For recoverable downloads**, submit a task once and save its public `task_id`. On a failed download, retry only the artifact GET for that job while the file is valid. Task hooks can read the client's retry counter directly. They need no forwarding rule. If a POST might already have succeeded, check the gateway log before resubmitting. An unknown task status can hold the reservation until the next conclusive poll or the gateway timeout.
 
-**For recoverable downloads**, submit a task once and save its public `task_id`. Retry the artifact GET with that ID while the source is valid. Task submissions accept clients without a counter and reject nonzero counts when supplied. Disable automatic POST retries for such clients and for any proxy that replays requests. Avoid gateway resubmission or failover after an ambiguous upstream timeout. A fresh POST, a reset counter or a transparent replay can create another billable job. The plugin has no shared idempotency store. If the provider returns an unknown status, the reservation may remain until a later poll or the gateway timeout.
+Speech has no persistent gateway task ID. A blocked retry cannot recover audio lost on the first attempt. Repeating a POST without a marker, resetting the counter or replaying a request in a proxy can create another charge. An `Idempotency-Key` alone does not provide deduplication on this host. A new request with identical content can be intentional. The plugin never suppresses it based on the text alone.
 
 ## Models and input
 
@@ -86,7 +88,6 @@ Save the Speech response as an MP3 file.
 curl --fail-with-body https://gateway.example.com/v1/audio/speech \
   -H 'Authorization: Bearer sk-...' \
   -H 'Content-Type: application/json' \
-  -H 'X-Stainless-Retry-Count: 0' \
   -d '{"model":"seed-tts-2.0","input":"Welcome to the show.","voice":"zh_female_vv_uranus_bigtts","response_format":"mp3"}' \
   --output speech.mp3
 ```
